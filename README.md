@@ -2,6 +2,9 @@
 
 Application Windows qui range automatiquement le dossier **Téléchargements** selon des règles que vous définissez (inspirée de [Hazel](https://www.noodlesoft.com/) sur macOS).
 
+## Aperçu
+![Capture d’écran de Hazel pour Windows](docs/screenshot.png)
+
 ## Fonctions
 - Règles : extension, nom contenant un mot, taille, ancienneté
 - Actions : déplacer, déplacer avec préfixe de date, mettre à la corbeille
