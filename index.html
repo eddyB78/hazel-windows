@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Hazel pour Windows</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1f2328;--mut:#6b7280;--bd:#e3e1db;--ac:#c2410c;--acs:#fff1e8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#17171a;--card:#212125;--tx:#ececec;--mut:#9a9aa3;--bd:#34343a;--ac:#fb923c;--acs:#33241a;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{padding:14px 18px;border-bottom:1px solid var(--bd);background:var(--card)}h1{margin:0 0 8px;font-size:20px}h1 span{color:var(--ac)}
+main{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;padding:14px 18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:8px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}
+input,select,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:7px;padding:5px 8px}
+input[type=checkbox]{width:auto}input.g{flex:1;min-width:90px}button{cursor:pointer}button:hover{border-color:var(--ac)}
+.pri{background:var(--ac);color:#fff;border-color:var(--ac)}.mut{color:var(--mut)}.nm{font-weight:600}
+#log{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;height:calc(100vh - 190px);overflow:auto;white-space:pre-wrap;font:12px/1.5 Consolas,monospace}
+</style></head><body>
+<header><h1>🗂️ Hazel <span>pour Windows</span></h1>
+<div class="row"><span class="mut">Dossier :</span><b id="src"></b><button id="pick">Changer…</button>
+<label><input type="checkbox" id="watch"> Surveillance active (toutes les minutes)</label>
+<label><input type="checkbox" id="auto"> Lancer au démarrage de Windows</label></div>
+<div class="row"><button class="pri" id="now">Ranger maintenant</button><button id="dry">Tester (sans rien déplacer)</button><button id="clr">Vider le journal</button></div></header>
+<main><section><div class="row"><b>Règles</b><span class="mut">la première qui correspond gagne</span></div><div id="rules"></div><div class="row"><button class="pri" id="add">+ Nouvelle règle</button></div></section>
+<section><b>Journal</b><div id="log"></div></section></main>
+<script>
+const $=i=>document.getElementById(i);let cfg;
+const TY={ext:"L’extension est",name:"Le nom contient",size:"Taille > (Mo)",age:"Plus ancien que (jours)"},AC={move:"Déplacer vers",movedate:"Déplacer + préfixe de date",trash:"Corbeille"};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const opts=(o,v)=>Object.keys(o).map(k=>`<option value="${k}"${k===v?" selected":""}>${o[k]}</option>`).join("");
+function draw(){$("src").textContent=cfg.source;$("watch").checked=cfg.watch;$("auto").checked=cfg.auto;
+$("rules").innerHTML=cfg.rules.map((r,i)=>`<div class="card" data-i="${i}"><div class="row"><input type="checkbox" data-f="on"${r.on?" checked":""}><input class="g nm" data-f="n" value="${esc(r.n)}"><button data-x="up">↑</button><button data-x="dn">↓</button><button data-x="del">✕</button></div>
+<div class="row"><span class="mut">Si</span><select data-f="m"><option value="all"${r.m==="all"?" selected":""}>toutes</option><option value="any"${r.m==="any"?" selected":""}>une des</option></select><span class="mut">conditions :</span></div>
+${r.c.map((c,j)=>`<div class="row" data-j="${j}"><select data-cf="t">${opts(TY,c.t)}</select><input class="g" data-cf="v" value="${esc(c.v)}" placeholder="ex. pdf,docx"><button data-x="delc">−</button></div>`).join("")}
+<div class="row"><button data-x="addc">+ condition</button></div>
+<div class="row"><span class="mut">Alors</span><select data-f="a">${opts(AC,r.a)}</select>${r.a==="trash"?"":`<input class="g" data-f="d" value="${esc(r.d)}" placeholder="Dossier (relatif ou C:\\...)">`}</div></div>`).join("")}
+function drawLog(l){const e=$("log");e.textContent=l.join("\n");e.scrollTop=e.scrollHeight}
+const sv=()=>api.save(cfg);
+$("rules").addEventListener("input",e=>{const c=e.target.closest(".card");if(!c)return;const r=cfg.rules[+c.dataset.i],f=e.target.dataset.f,cf=e.target.dataset.cf;
+if(f)r[f]=e.target.type==="checkbox"?(e.target.checked?1:0):e.target.value;else if(cf)r.c[+e.target.closest("[data-j]").dataset.j][cf]=e.target.value;
+if(f==="a")draw();sv()});
+$("rules").addEventListener("click",e=>{const x=e.target.dataset.x;if(!x)return;const c=e.target.closest(".card"),i=+c.dataset.i,r=cfg.rules[i],R=cfg.rules;
+if(x==="del")R.splice(i,1);if(x==="up"&&i>0){R[i]=R[i-1];R[i-1]=r}if(x==="dn"&&i<R.length-1){R[i]=R[i+1];R[i+1]=r}
+if(x==="addc")r.c.push({t:"ext",v:""});if(x==="delc")r.c.splice(+e.target.closest("[data-j]").dataset.j,1);draw();sv()});
+$("add").onclick=()=>{cfg.rules.push({n:"Nouvelle règle",on:1,m:"all",c:[{t:"ext",v:""}],a:"move",d:"Divers"});draw();sv()};
+$("watch").onchange=e=>{cfg.watch=e.target.checked;sv()};$("auto").onchange=e=>{cfg.auto=e.target.checked;sv()};
+$("pick").onclick=async()=>{const p=await api.pick();if(p){cfg.source=p;draw();sv()}};
+$("now").onclick=()=>api.run(false);$("dry").onclick=()=>api.run(true);$("clr").onclick=()=>drawLog([]);
+api.onLog(drawLog);api.get().then(s=>{cfg=s.cfg;draw();drawLog(s.log)});
+</script></body></html>

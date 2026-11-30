@@ -1,0 +1,23 @@
+{
+  "name": "hazel-windows",
+  "version": "1.0.0",
+  "description": "Range automatiquement le dossier Téléchargements selon des règles (inspiré de Hazel)",
+  "main": "main.js",
+  "author": "Eddy",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.eddy.hazelwindows",
+    "productName": "Hazel pour Windows",
+    "files": ["main.js", "preload.js", "index.html", "icon.png"],
+    "win": { "target": "nsis", "icon": "icon.png" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
